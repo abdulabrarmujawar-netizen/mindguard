@@ -9,11 +9,6 @@
       Real, unedited evaluation metrics computed on the held-out 20% test split. No numbers are hardcoded or faked.
     </p>
   </div>
-  {% if metrics.dataset %}
-    <span class="badge {% if metrics.dataset.is_synthetic %}badge-synthetic{% else %}badge-low{% endif %}">
-      {{ metrics.dataset.source_label }}
-    </span>
-  {% endif %}
 </div>
 
 {% if not metrics or not metrics.models %}
