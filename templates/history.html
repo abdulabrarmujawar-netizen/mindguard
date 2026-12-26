@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}My History — MindGuard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Prediction History</h1>
+    <p class="page-subtitle">
+      Private records saved exclusively for <strong>{{ current_user.full_name }}</strong> ({{ current_user.email }}).
+    </p>
+  </div>
+  <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+    <a href="{{ url_for('assess') }}" class="btn btn-primary">New Prediction</a>
+    <a href="{{ url_for('assess', tab='csv') }}" class="btn btn-secondary">Upload CSV</a>
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Records</div>
+    <div class="kpi-value">{{ history.stats.total_assessments }}</div>
+    <div class="kpi-sub">Individual + CSV rows</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Individual Predictions</div>
+    <div class="kpi-value">{{ history.stats.individual_count }}</div>
+    <div class="kpi-sub">Form submissions</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">CSV Batches</div>
+    <div class="kpi-value">{{ history.stats.batch_count }}</div>
+    <div class="kpi-sub">Uploaded files</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">CSV Rows Predicted</div>
+    <div class="kpi-value">{{ history.stats.csv_count }}</div>
+    <div class="kpi-sub">Stored securely</div>
+  </div>
+</div>
+
+<section class="card" style="margin-bottom:1.4rem;">
+  <h2 class="card-title">Individual Screenings</h2>
+  <p class="card-desc" style="margin-bottom:1rem;">
+    All 6 models' separate predictions are preserved for every assessment.
+  </p>
+
+  {% if history.individual %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Date (UTC)</th>
+            <th>Age / Sleep / Screen</th>
+            <th>Stress / Support</th>
+            <th>6-Model Predictions (Separate)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in history.individual %}
+            <tr>
+              <td class="num-cell">#{{ item.id }}</td>
+              <td style="white-space:nowrap;font-size:0.84rem;color:var(--ink-secondary);">{{ item.created_at }}</td>
+              <td style="white-space:nowrap;font-size:0.86rem;">
+                {{ item.age }}y · {{ item.sleep_duration }}h · {{ item.screen_time }}h
+              </td>
+              <td style="font-size:0.86rem;">
+                {{ item.stress_level }} / {{ item.parental_support }}
+              </td>
+              <td>
+                <div style="display:flex;flex-wrap:wrap;gap:0.3rem;">
+                  {% for pred in item.predictions %}
+                    <span class="badge badge-{{ pred.predicted_label|lower }}" title="{{ pred.model_name }}: {{ '%.1f'|format(pred.confidence * 100) }}%">
+                      {{ pred.model_name.split()[0] }}: {{ pred.predicted_label[0] }}
+                    </span>
+                  {% endfor %}
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;gap:0.4rem;flex-wrap:nowrap;">
+                  <a href="{{ url_for('view_result', assessment_id=item.id) }}" class="btn btn-secondary btn-sm">View</a>
+                  <form
+                    method="POST"
+                    action="{{ url_for('delete_assessment', assessment_id=item.id) }}"
+                    data-confirm="Delete assessment #{{ item.id }} permanently?"
+                    style="margin:0;"
+                  >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No individual screenings yet</h3>
+      <p>Complete your first 11-feature assessment to see all 6 model results saved here.</p>
+      <a href="{{ url_for('assess') }}" class="btn btn-primary">Start First Screening</a>
+    </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 class="card-title">CSV Upload Batches</h2>
+  <p class="card-desc" style="margin-bottom:1rem;">
+    Inspect or export any previous CSV batch screening.
+  </p>
+
+  {% if history.batches %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Batch ID</th>
+            <th>Filename</th>
+            <th>Rows</th>
+            <th>Uploaded (UTC)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for batch in history.batches %}
+            <tr>
+              <td class="num-cell">#{{ batch.id }}</td>
+              <td><strong>{{ batch.filename }}</strong></td>
+              <td class="num-cell">{{ batch.valid_rows }}</td>
+              <td style="white-space:nowrap;font-size:0.85rem;color:var(--ink-secondary);">{{ batch.created_at }}</td>
+              <td>
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                  <a href="{{ url_for('view_batch', batch_id=batch.id) }}" class="btn btn-secondary btn-sm">View</a>
+                  <a href="{{ url_for('export_batch_csv', batch_id=batch.id) }}" class="btn btn-ghost btn-sm">Export</a>
+                  <form
+                    method="POST"
+                    action="{{ url_for('delete_batch', batch_id=batch.id) }}"
+                    data-confirm="Delete batch '{{ batch.filename }}' and all its rows?"
+                    style="margin:0;"
+                  >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No CSV batches uploaded yet</h3>
+      <p>Download the sample CSV and try batch screening multiple records at once.</p>
+      <a href="{{ url_for('assess', tab='csv') }}" class="btn btn-secondary">Go to CSV Upload</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

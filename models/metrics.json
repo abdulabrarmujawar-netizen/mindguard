@@ -1,0 +1,351 @@
+{
+  "project": "MindGuard",
+  "trained_at": "2026-12-25 18:00:49 UTC",
+  "dataset": {
+    "filename": "mindguard_synthetic_dataset.csv",
+    "is_synthetic": true,
+    "source_label": "SYNTHETIC DEMO DATASET (No real dataset attached)",
+    "raw_rows": 1205,
+    "clean_rows": 1200,
+    "duplicates_removed": 5,
+    "missing_values_imputed": 18,
+    "train_rows": 960,
+    "test_rows": 240,
+    "split_ratio": "80% train / 20% test (stratified, random_state=42)",
+    "class_distribution": {
+      "Low": 408,
+      "Medium": 408,
+      "High": 384
+    },
+    "train_distribution": {
+      "Low": 326,
+      "Medium": 327,
+      "High": 307
+    },
+    "test_distribution": {
+      "Low": 82,
+      "Medium": 81,
+      "High": 77
+    }
+  },
+  "risk_labels": [
+    "Low",
+    "Medium",
+    "High"
+  ],
+  "feature_columns": [
+    "age",
+    "sleep_duration",
+    "screen_time",
+    "stress_level",
+    "social_interaction",
+    "parental_support",
+    "hungry_sleep",
+    "orphan_status",
+    "physical_activity",
+    "eating_habits",
+    "sleep_quality"
+  ],
+  "models": [
+    {
+      "key": "random_forest",
+      "name": "Random Forest",
+      "filename": "random_forest.joblib",
+      "uses_scaling": false,
+      "accuracy": 0.7208,
+      "precision_weighted": 0.7235,
+      "recall_weighted": 0.7208,
+      "f1_weighted": 0.722,
+      "precision_macro": 0.7243,
+      "recall_macro": 0.7218,
+      "f1_macro": 0.7229,
+      "confusion_matrix": [
+        [
+          63,
+          19,
+          0
+        ],
+        [
+          16,
+          49,
+          16
+        ],
+        [
+          0,
+          16,
+          61
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7975,
+          "recall": 0.7683,
+          "f1": 0.7826,
+          "support": 82
+        },
+        "Medium": {
+          "precision": 0.5833,
+          "recall": 0.6049,
+          "f1": 0.5939,
+          "support": 81
+        },
+        "High": {
+          "precision": 0.7922,
+          "recall": 0.7922,
+          "f1": 0.7922,
+          "support": 77
+        }
+      }
+    },
+    {
+      "key": "svm",
+      "name": "SVM",
+      "filename": "svm.joblib",
+      "uses_scaling": true,
+      "accuracy": 0.7542,
+      "precision_weighted": 0.7515,
+      "recall_weighted": 0.7542,
+      "f1_weighted": 0.7522,
+      "precision_macro": 0.7517,
+      "recall_macro": 0.7554,
+      "f1_macro": 0.7529,
+      "confusion_matrix": [
+        [
+          67,
+          15,
+          0
+        ],
+        [
+          14,
+          49,
+          18
+        ],
+        [
+          0,
+          12,
+          65
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.8272,
+          "recall": 0.8171,
+          "f1": 0.8221,
+          "support": 82
+        },
+        "Medium": {
+          "precision": 0.6447,
+          "recall": 0.6049,
+          "f1": 0.6242,
+          "support": 81
+        },
+        "High": {
+          "precision": 0.7831,
+          "recall": 0.8442,
+          "f1": 0.8125,
+          "support": 77
+        }
+      }
+    },
+    {
+      "key": "decision_tree",
+      "name": "Decision Tree",
+      "filename": "decision_tree.joblib",
+      "uses_scaling": false,
+      "accuracy": 0.6417,
+      "precision_weighted": 0.6465,
+      "recall_weighted": 0.6417,
+      "f1_weighted": 0.6427,
+      "precision_macro": 0.6478,
+      "recall_macro": 0.644,
+      "f1_macro": 0.6446,
+      "confusion_matrix": [
+        [
+          51,
+          27,
+          4
+        ],
+        [
+          21,
+          43,
+          17
+        ],
+        [
+          0,
+          17,
+          60
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7083,
+          "recall": 0.622,
+          "f1": 0.6623,
+          "support": 82
+        },
+        "Medium": {
+          "precision": 0.4943,
+          "recall": 0.5309,
+          "f1": 0.5119,
+          "support": 81
+        },
+        "High": {
+          "precision": 0.7407,
+          "recall": 0.7792,
+          "f1": 0.7595,
+          "support": 77
+        }
+      }
+    },
+    {
+      "key": "xgboost",
+      "name": "XGBoost",
+      "filename": "xgboost.joblib",
+      "uses_scaling": false,
+      "accuracy": 0.7,
+      "precision_weighted": 0.7063,
+      "recall_weighted": 0.7,
+      "f1_weighted": 0.7022,
+      "precision_macro": 0.7071,
+      "recall_macro": 0.7014,
+      "f1_macro": 0.7033,
+      "confusion_matrix": [
+        [
+          59,
+          23,
+          0
+        ],
+        [
+          15,
+          48,
+          18
+        ],
+        [
+          0,
+          16,
+          61
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7973,
+          "recall": 0.7195,
+          "f1": 0.7564,
+          "support": 82
+        },
+        "Medium": {
+          "precision": 0.5517,
+          "recall": 0.5926,
+          "f1": 0.5714,
+          "support": 81
+        },
+        "High": {
+          "precision": 0.7722,
+          "recall": 0.7922,
+          "f1": 0.7821,
+          "support": 77
+        }
+      }
+    },
+    {
+      "key": "lightgbm",
+      "name": "LightGBM",
+      "filename": "lightgbm.joblib",
+      "uses_scaling": false,
+      "accuracy": 0.7208,
+      "precision_weighted": 0.7269,
+      "recall_weighted": 0.7208,
+      "f1_weighted": 0.723,
+      "precision_macro": 0.7281,
+      "recall_macro": 0.7224,
+      "f1_macro": 0.7244,
+      "confusion_matrix": [
+        [
+          59,
+          23,
+          0
+        ],
+        [
+          16,
+          51,
+          14
+        ],
+        [
+          0,
+          14,
+          63
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7867,
+          "recall": 0.7195,
+          "f1": 0.7516,
+          "support": 82
+        },
+        "Medium": {
+          "precision": 0.5795,
+          "recall": 0.6296,
+          "f1": 0.6036,
+          "support": 81
+        },
+        "High": {
+          "precision": 0.8182,
+          "recall": 0.8182,
+          "f1": 0.8182,
+          "support": 77
+        }
+      }
+    },
+    {
+      "key": "catboost",
+      "name": "CatBoost",
+      "filename": "catboost.joblib",
+      "uses_scaling": false,
+      "accuracy": 0.7208,
+      "precision_weighted": 0.72,
+      "recall_weighted": 0.7208,
+      "f1_weighted": 0.7204,
+      "precision_macro": 0.7207,
+      "recall_macro": 0.7217,
+      "f1_macro": 0.7212,
+      "confusion_matrix": [
+        [
+          65,
+          17,
+          0
+        ],
+        [
+          17,
+          47,
+          17
+        ],
+        [
+          0,
+          16,
+          61
+        ]
+      ],
+      "per_class": {
+        "Low": {
+          "precision": 0.7927,
+          "recall": 0.7927,
+          "f1": 0.7927,
+          "support": 82
+        },
+        "Medium": {
+          "precision": 0.5875,
+          "recall": 0.5802,
+          "f1": 0.5839,
+          "support": 81
+        },
+        "High": {
+          "precision": 0.7821,
+          "recall": 0.7922,
+          "f1": 0.7871,
+          "support": 77
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %} Results #{{ assessment.id }} — MindGuard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Individual Model Prediction Results</h1>
+    <p class="page-subtitle">
+      Record #{{ assessment.id }} · Saved {{ assessment.created_at }} · Each of the 6 models is displayed
+      independently below — predictions are <strong>not combined or averaged</strong>.
+    </p>
+  </div>
+  <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+    <a href="{{ url_for('assess') }}" class="btn btn-primary">New Prediction</a>
+    <a href="{{ url_for('history') }}" class="btn btn-secondary">Back to History</a>
+  </div>
+</div>
+
+<!-- {% if dataset_is_synthetic %}
+<div class="alert alert-warning" style="margin-bottom:1.15rem;">
+  <span>
+    <strong>Educational Demo Notice:</strong> These predictions come from models trained on a
+    <strong>synthetic demo dataset</strong>. Do not use them for real medical or clinical decisions.
+  </span>
+</div>
+{% endif %} -->
+
+<section aria-labelledby="modelsHeading">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0.5rem;">
+    <h2 id="modelsHeading" class="section-heading" style="font-size:1.25rem;margin-bottom:0.2rem;">
+      Separate Predictions from All 6 Models
+    </h2>
+    <span style="font-size:0.86rem;color:var(--ink-muted);">
+      Confidence = predicted probability for that model's chosen risk level
+    </span>
+  </div>
+
+  <div class="model-grid">
+    {% for pred in assessment.predictions %}
+      {% set badge_cls = 'badge-' + pred.predicted_label|lower %}
+      <article class="model-card" id="model-card-{{ pred.model_key }}">
+        <div class="model-card-top">
+          <div>
+            <h3 class="model-name">{{ pred.model_name }}</h3>
+            <div class="model-meta">
+              {% if pred.model_key == 'svm' %}Scaled via StandardScaler pipeline{% else %}Independent classifier{% endif %}
+            </div>
+          </div>
+          <span class="badge {{ badge_cls }}">{{ pred.predicted_label }} Risk</span>
+        </div>
+
+        <div class="model-confidence">
+          <span style="font-size:0.84rem;color:var(--ink-secondary);font-weight:600;">Confidence</span>
+          <span class="confidence-num">{{ "%.1f"|format(pred.confidence * 100) }}%</span>
+        </div>
+
+        <div class="prob-list" aria-label="Class probabilities for {{ pred.model_name }}">
+          {% for lbl in ['Low', 'Medium', 'High'] %}
+            {% set prob = pred.probabilities.get(lbl, 0) %}
+            <div class="prob-row">
+              <span>{{ lbl }}</span>
+              <div class="prob-track" aria-hidden="true">
+                <div class="prob-fill prob-fill-{{ lbl|lower }}" style="width: {{ '%.1f'|format(prob * 100) }}%;"></div>
+              </div>
+              <span class="prob-val">{{ "%.1f"|format(prob * 100) }}%</span>
+            </div>
+          {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card" style="margin-top:1.5rem;" aria-labelledby="inputSummaryHeading">
+  <h2 id="inputSummaryHeading" class="card-title">Submitted Input Indicators (11)</h2>
+  <div class="summary-grid">
+    {% for col in feature_columns %}
+      <div class="summary-cell">
+        <span>{{ friendly_labels[col] }}</span>
+        <strong>
+          {{ assessment[col] }}
+          {% if col == 'age' %}yrs{% elif col in ['sleep_duration', 'screen_time'] %}hrs{% endif %}
+        </strong>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card card-elevated counseling-card" aria-labelledby="counselingHeading">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
+    <div>
+      <h2 id="counselingHeading" class="card-title" style="font-size:1.25rem;">
+        Counseling &amp; Self-Care Guidance
+      </h2>
+      <p class="card-desc">
+        Because models are not combined, the tab below defaults to the
+        <strong>highest individual risk level flagged ({{ caution_level }} Risk)</strong> as a safe precaution.
+        You can also browse guidance for any risk level.
+      </p>
+    </div>
+    <span class="badge badge-{{ caution_level|lower }}">Showing precaution: {{ caution_level }} Risk</span>
+  </div>
+
+  <div class="tabs" role="tablist" style="margin-top:1.1rem;margin-bottom:0.85rem;" data-tab-group="counseling">
+    {% for lvl in ['Low', 'Medium', 'High'] %}
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn {% if caution_level == lvl %}active{% endif %}"
+        aria-selected="{{ 'true' if caution_level == lvl else 'false' }}"
+        data-tab-target="{{ lvl|lower }}"
+      >
+        {{ lvl }} Risk Tips
+      </button>
+    {% endfor %}
+  </div>
+
+  {% for lvl in ['Low', 'Medium', 'High'] %}
+    {% set guide = counseling_guide[lvl] %}
+    <div
+      class="tab-panel {% if caution_level == lvl %}active{% endif %}"
+      data-tab-panel-group="counseling"
+      data-tab-panel="{{ lvl|lower }}"
+    >
+      <div class="alert alert-{{ 'success' if lvl == 'Low' else ('warning' if lvl == 'Medium' else 'error') }}" style="margin-bottom:0.85rem;">
+        <div>
+          <strong>{{ guide.title }}:</strong> {{ guide.summary }}
+          <div style="margin-top:0.25rem;font-size:0.86rem;"><strong>Note:</strong> {{ guide.urgency_note }}</div>
+        </div>
+      </div>
+
+      <div class="counseling-list">
+        {% for action in guide.actions %}
+          <div class="counseling-item">
+            <h4>{{ action.heading }}</h4>
+            <p>{{ action.detail }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+
+  <div class="helpline-box">
+    <div>
+      <strong style="color:var(--primary-hover);font-size:1rem;">{{ helpline.name }} — {{ helpline.subtitle }}</strong>
+      <div style="font-size:0.88rem;color:var(--ink-secondary);margin-top:0.15rem;">
+        {{ helpline.availability }}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <a href="tel:14416" class="btn btn-primary btn-lg">Call {{ helpline.short_number }}</a>
+      <div style="font-size:0.8rem;color:var(--ink-secondary);margin-top:0.25rem;">or {{ helpline.toll_free }}</div>
+    </div>
+  </div>
+</section>
+{% endblock %}

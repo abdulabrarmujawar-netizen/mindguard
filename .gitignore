@@ -1,0 +1,7 @@
+__pycache__/
+.venv312/
+catboost_info/
+instance/
+models_backup/
+*.pyc
+.env

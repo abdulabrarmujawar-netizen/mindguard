@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Model Evaluation Dashboard — MindGuard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">ML Model Evaluation Dashboard</h1>
+    <p class="page-subtitle">
+      Real, unedited evaluation metrics computed on the held-out 20% test split. No numbers are hardcoded or faked.
+    </p>
+  </div>
+  {% if metrics.dataset %}
+    <span class="badge {% if metrics.dataset.is_synthetic %}badge-synthetic{% else %}badge-low{% endif %}">
+      {{ metrics.dataset.source_label }}
+    </span>
+  {% endif %}
+</div>
+
+{% if not metrics or not metrics.models %}
+  <div class="card empty-state">
+    <h3>Models have not been trained yet</h3>
+    <p>Run <code>python train_models.py</code> in your terminal to train all 6 models and populate real metrics.</p>
+  </div>
+{% else %}
+  {% set best_acc = metrics.models|sort(attribute='accuracy', reverse=True)|first %}
+  {% set best_f1 = metrics.models|sort(attribute='f1_weighted', reverse=True)|first %}
+
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-label">Dataset Size (Clean)</div>
+      <div class="kpi-value">{{ metrics.dataset.clean_rows }}</div>
+      <div class="kpi-sub">
+        {{ metrics.dataset.duplicates_removed }} duplicates removed · {{ metrics.dataset.missing_values_imputed }} missing imputed
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Train / Test Split</div>
+      <div class="kpi-value">{{ metrics.dataset.train_rows }} / {{ metrics.dataset.test_rows }}</div>
+      <div class="kpi-sub">80% train / 20% stratified test</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Top Test Accuracy</div>
+      <div class="kpi-value">{{ "%.2f"|format(best_acc.accuracy * 100) }}%</div>
+      <div class="kpi-sub">{{ best_acc.name }} (single model)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Top F1 (Weighted)</div>
+      <div class="kpi-value">{{ "%.2f"|format(best_f1.f1_weighted * 100) }}%</div>
+      <div class="kpi-sub">{{ best_f1.name }} · Trained {{ metrics.trained_at }}</div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <section class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
+        <div>
+          <h2 class="card-title">Accuracy, Precision, Recall &amp; F1-Score</h2>
+          <p class="card-desc">Comparison across all 6 trained models on the {{ metrics.dataset.test_rows }}-row test set.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Averaging mode" style="margin:0;">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-avg-toggle="weighted">Weighted</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-avg-toggle="macro">Macro</button>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="comparisonChart" aria-label="Bar chart comparing Accuracy, Precision, Recall, and F1-score for 6 ML models"></canvas>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Class Distribution</h2>
+      <p class="card-desc">Target <code>risk_level</code> counts across {{ metrics.dataset.clean_rows }} cleaned rows.</p>
+      <div class="chart-box chart-box-sm">
+        <canvas id="classDistChart" aria-label="Doughnut chart showing Low, Medium, and High risk counts"></canvas>
+      </div>
+      <div style="margin-top:0.85rem;font-size:0.84rem;color:var(--ink-secondary);display:flex;justify-content:space-around;">
+        <span>Low: <strong>{{ metrics.dataset.class_distribution.Low }}</strong></span>
+        <span>Medium: <strong>{{ metrics.dataset.class_distribution.Medium }}</strong></span>
+        <span>High: <strong>{{ metrics.dataset.class_distribution.High }}</strong></span>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-bottom:1.35rem;">
+    <h2 class="card-title">Detailed Test-Set Metrics Table</h2>
+    <p class="card-desc" style="margin-bottom:1rem;">
+      Toggle <strong>Weighted / Macro</strong> above the chart to switch Precision, Recall, and F1 averaging in both chart and table.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Scaling</th>
+            <th>Accuracy</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1-Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in metrics.models %}
+            <tr>
+              <td><strong>{{ m.name }}</strong></td>
+              <td>
+                {% if m.uses_scaling %}
+                  <span class="badge badge-neutral">StandardScaler</span>
+                {% else %}
+                  <span style="color:var(--ink-muted);font-size:0.84rem;">Not needed (Tree)</span>
+                {% endif %}
+              </td>
+              <td class="num-cell">{{ "%.2f"|format(m.accuracy * 100) }}%</td>
+              <td
+                class="num-cell"
+                data-metric-mode="precision"
+                data-weighted="{{ '%.2f'|format(m.precision_weighted * 100) }}%"
+                data-macro="{{ '%.2f'|format(m.precision_macro * 100) }}%"
+              >{{ "%.2f"|format(m.precision_weighted * 100) }}%</td>
+              <td
+                class="num-cell"
+                data-metric-mode="recall"
+                data-weighted="{{ '%.2f'|format(m.recall_weighted * 100) }}%"
+                data-macro="{{ '%.2f'|format(m.recall_macro * 100) }}%"
+              >{{ "%.2f"|format(m.recall_weighted * 100) }}%</td>
+              <td
+                class="num-cell"
+                data-metric-mode="f1"
+                data-weighted="{{ '%.2f'|format(m.f1_weighted * 100) }}%"
+                data-macro="{{ '%.2f'|format(m.f1_macro * 100) }}%"
+              >{{ "%.2f"|format(m.f1_weighted * 100) }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="cmHeading">
+    <h2 id="cmHeading" class="section-heading" style="font-size:1.25rem;">Confusion Matrices (20% Test Split)</h2>
+    <p class="section-sub" style="margin-bottom:0.85rem;">
+      Rows = Actual label · Columns = Predicted label (Low, Medium, High). Diagonal highlights show correct predictions.
+    </p>
+    <div class="cm-grid">
+      {% for m in metrics.models %}
+        <div class="cm-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:0.96rem;">{{ m.name }}</strong>
+            <span class="badge badge-neutral">{{ "%.1f"|format(m.accuracy * 100) }}%</span>
+          </div>
+          <table class="cm-table" aria-label="Confusion matrix for {{ m.name }}">
+            <thead>
+              <tr>
+                <th></th>
+                <th>P: Low</th>
+                <th>P: Med</th>
+                <th>P: High</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row_idx in range(3) %}
+                {% set row_lbl = ['A: Low', 'A: Med', 'A: High'][row_idx] %}
+                <tr>
+                  <th>{{ row_lbl }}</th>
+                  {% for col_idx in range(3) %}
+                    <td class="{{ 'cm-diag' if row_idx == col_idx else 'cm-off' }}">
+                      {{ m.confusion_matrix[row_idx][col_idx] }}
+                    </td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <script id="metricsJsonData" type="application/json">{{ metrics | tojson }}</script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if metrics and metrics.models %}
+    <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  {% endif %}
+{% endblock %}

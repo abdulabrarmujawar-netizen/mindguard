@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}Mental Health Screening — MindGuard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Teen Risk Prediction</h1>
+    <p class="page-subtitle">
+      Enter all 11 indicators individually or upload a CSV file for batch prediction. Each of the 6 ML models
+      evaluates the record separately.
+    </p>
+  </div>
+  {% if dataset_is_synthetic %}
+    <span class="badge badge-synthetic">Models trained on synthetic demo data</span>
+  {% endif %}
+</div>
+
+<div class="tabs" role="tablist" aria-label="Prediction input method" data-tab-group="assessMode">
+  <button
+    type="button"
+    role="tab"
+    class="tab-btn {% if active_tab == 'individual' %}active{% endif %}"
+    aria-selected="{{ 'true' if active_tab == 'individual' else 'false' }}"
+    data-tab-target="individual"
+    id="tabIndividual"
+  >
+    Individual Form
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="tab-btn {% if active_tab == 'csv' %}active{% endif %}"
+    aria-selected="{{ 'true' if active_tab == 'csv' else 'false' }}"
+    data-tab-target="csv"
+    id="tabCsv"
+  >
+    CSV Batch Upload
+  </button>
+</div>
+
+<!-- Tab 1: Individual 11-feature form -->
+<section
+  class="card card-elevated tab-panel {% if active_tab == 'individual' %}active{% endif %}"
+  data-tab-panel-group="assessMode"
+  data-tab-panel="individual"
+  aria-labelledby="tabIndividual"
+>
+  {% if errors %}
+    <div class="alert alert-error" style="margin-bottom:1.25rem;" role="alert">
+      <span>Please fix the {{ errors|length }} highlighted field(s) below and submit again.</span>
+    </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('assess') }}" novalidate id="individualAssessForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="submission_type" value="individual">
+
+    <div class="form-grid">
+      <div class="form-section-title">1. Personal &amp; Daily Routine (Numeric)</div>
+
+      <div class="form-group">
+        <label class="form-label" for="input_age">Age (years)</label>
+        <input
+          type="number"
+          id="input_age"
+          name="age"
+          min="12"
+          max="19"
+          step="1"
+          class="form-control {% if errors.age %}is-invalid{% endif %}"
+          value="{{ form_data.get('age', '') }}"
+          placeholder="12 – 19"
+          required
+        >
+        {% if errors.age %}
+          <span class="field-error">{{ errors.age }}</span>
+        {% else %}
+          <span class="form-hint">Whole number between 12 and 19.</span>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="input_sleep_duration">Sleep duration (hours/night)</label>
+        <input
+          type="number"
+          id="input_sleep_duration"
+          name="sleep_duration"
+          min="0.5"
+          max="16"
+          step="0.1"
+          class="form-control {% if errors.sleep_duration %}is-invalid{% endif %}"
+          value="{{ form_data.get('sleep_duration', '') }}"
+          placeholder="e.g., 7.5"
+          required
+        >
+        {% if errors.sleep_duration %}
+          <span class="field-error">{{ errors.sleep_duration }}</span>
+        {% else %}
+          <span class="form-hint">Average nightly sleep (0.5 – 16 hrs).</span>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="input_screen_time">Screen time (hours/day)</label>
+        <input
+          type="number"
+          id="input_screen_time"
+          name="screen_time"
+          min="0"
+          max="20"
+          step="0.1"
+          class="form-control {% if errors.screen_time %}is-invalid{% endif %}"
+          value="{{ form_data.get('screen_time', '') }}"
+          placeholder="e.g., 4.5"
+          required
+        >
+        {% if errors.screen_time %}
+          <span class="field-error">{{ errors.screen_time }}</span>
+        {% else %}
+          <span class="form-hint">Daily recreational/device time (0 – 20 hrs).</span>
+        {% endif %}
+      </div>
+
+      <div class="form-section-title">2. Emotional &amp; Support Indicators</div>
+
+      {% for col in ['stress_level', 'social_interaction', 'parental_support'] %}
+      <div class="form-group">
+        <label class="form-label" for="input_{{ col }}">{{ friendly_labels[col] }}</label>
+        <select
+          id="input_{{ col }}"
+          name="{{ col }}"
+          class="form-control {% if errors.get(col) %}is-invalid{% endif %}"
+          required
+        >
+          <option value="">Select level…</option>
+          {% for opt in allowed_values[col] %}
+            <option value="{{ opt }}" {% if form_data.get(col) == opt %}selected{% endif %}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get(col) %}
+          <span class="field-error">{{ errors[col] }}</span>
+        {% else %}
+          <span class="form-hint">Low / Medium / High</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <div class="form-section-title">3. Lifestyle, Nutrition &amp; Sleep Quality</div>
+
+      {% for col, hint in [
+        ('hungry_sleep', 'Often goes to sleep hungry?'),
+        ('orphan_status', 'Has lost one or both parents?'),
+        ('physical_activity', 'Regular daily physical activity?')
+      ] %}
+      <div class="form-group">
+        <label class="form-label" for="input_{{ col }}">{{ friendly_labels[col] }}</label>
+        <select
+          id="input_{{ col }}"
+          name="{{ col }}"
+          class="form-control {% if errors.get(col) %}is-invalid{% endif %}"
+          required
+        >
+          <option value="">Select Yes / No…</option>
+          {% for opt in allowed_values[col] %}
+            <option value="{{ opt }}" {% if form_data.get(col) == opt %}selected{% endif %}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get(col) %}
+          <span class="field-error">{{ errors[col] }}</span>
+        {% else %}
+          <span class="form-hint">{{ hint }}</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <div class="form-group">
+        <label class="form-label" for="input_eating_habits">{{ friendly_labels['eating_habits'] }}</label>
+        <select
+          id="input_eating_habits"
+          name="eating_habits"
+          class="form-control {% if errors.get('eating_habits') %}is-invalid{% endif %}"
+          required
+        >
+          <option value="">Select eating habits…</option>
+          {% for opt in allowed_values['eating_habits'] %}
+            <option value="{{ opt }}" {% if form_data.get('eating_habits') == opt %}selected{% endif %}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('eating_habits') %}
+          <span class="field-error">{{ errors['eating_habits'] }}</span>
+        {% else %}
+          <span class="form-hint">Healthy / Unhealthy</span>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="input_sleep_quality">{{ friendly_labels['sleep_quality'] }}</label>
+        <select
+          id="input_sleep_quality"
+          name="sleep_quality"
+          class="form-control {% if errors.get('sleep_quality') %}is-invalid{% endif %}"
+          required
+        >
+          <option value="">Select sleep quality…</option>
+          {% for opt in allowed_values['sleep_quality'] %}
+            <option value="{{ opt }}" {% if form_data.get('sleep_quality') == opt %}selected{% endif %}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.get('sleep_quality') %}
+          <span class="field-error">{{ errors['sleep_quality'] }}</span>
+        {% else %}
+          <span class="form-hint">Poor / Average / Good</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <p style="margin:0;font-size:0.86rem;color:var(--ink-muted);">
+        All 6 models will run separately and save your results privately to your history.
+      </p>
+      <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+        <button type="reset" class="btn btn-secondary">Clear Form</button>
+        <button type="submit" class="btn btn-primary btn-lg" id="assessSubmitBtn">Run Prediction</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- Tab 2: CSV Upload -->
+<section
+  class="card card-elevated tab-panel {% if active_tab == 'csv' %}active{% endif %}"
+  data-tab-panel-group="assessMode"
+  data-tab-panel="csv"
+  aria-labelledby="tabCsv"
+>
+  {% if csv_errors %}
+    <div class="alert alert-error" style="margin-bottom:1.25rem;flex-direction:column;gap:0.4rem;" role="alert">
+      <strong>CSV validation failed ({{ csv_errors|length }} issue{{ 's' if csv_errors|length != 1 else '' }}):</strong>
+      <ul style="margin:0.2rem 0 0 1.2rem;padding:0;font-size:0.88rem;">
+        {% for err in csv_errors[:20] %}
+          <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+      {% if csv_errors|length > 20 %}
+        <span style="font-size:0.84rem;">…and {{ csv_errors|length - 20 }} more issue(s). Please inspect your file format.</span>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('assess') }}" enctype="multipart/form-data" id="csvUploadForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="submission_type" value="csv">
+
+    <div class="dropzone" id="csvDropzone" tabindex="0" role="button" aria-label="Choose a CSV file to upload">
+      <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <div style="font-weight:700;font-size:1rem;">Click to choose a CSV file or drag &amp; drop here</div>
+      <div style="color:var(--ink-muted);font-size:0.88rem;margin-top:0.2rem;">
+        Maximum size: 2 MB · Maximum {{ max_csv_rows }} rows per batch
+      </div>
+      <input type="file" id="csvFileInput" name="csv_file" accept=".csv,text/csv" class="sr-only" required>
+      <div class="dropzone-file" id="csvFileName"></div>
+    </div>
+
+    <div class="csv-spec">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.65rem;">
+        <strong>Required CSV columns (11)</strong>
+        <a href="{{ url_for('download_sample_csv') }}" class="btn btn-secondary btn-sm" id="downloadSampleCsvBtn">
+          Download Sample CSV (10 rows)
+        </a>
+      </div>
+      <p style="margin:0 0 0.5rem;">
+        <code>age</code>, <code>sleep_duration</code>, <code>screen_time</code>,
+        <code>stress_level</code>, <code>social_interaction</code>, <code>parental_support</code>,
+        <code>hungry_sleep</code>, <code>orphan_status</code>, <code>physical_activity</code>,
+        <code>eating_habits</code>, <code>sleep_quality</code>
+      </p>
+      <p style="margin:0;color:var(--ink-secondary);font-size:0.84rem;">
+        If your CSV also contains a <code>risk_level</code> target column, it is safely ignored during screening.
+      </p>
+    </div>
+
+    <div class="form-actions">
+      <span style="font-size:0.86rem;color:var(--ink-muted);">All rows are validated before saving or running predictions.</span>
+      <button type="submit" class="btn btn-primary btn-lg" id="csvSubmitBtn">Upload &amp; Screen CSV</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

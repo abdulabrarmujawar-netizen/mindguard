@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }} — MindGuard{% endblock %}
+
+{% block content %}
+<div class="auth-wrap" style="max-width:540px;">
+  <div class="card card-elevated empty-state">
+    <div style="font-size:2.6rem;font-weight:800;color:var(--primary);line-height:1;">{{ code }}</div>
+    <h1 style="margin:0.5rem 0 0.45rem;font-size:1.5rem;">{{ title }}</h1>
+    <p style="margin:0 0 1.4rem;">{{ message }}</p>
+    <div style="display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;">
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Go Home</a>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Model Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

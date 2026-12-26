@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Log In — MindGuard{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="card card-elevated auth-card">
+    <div class="auth-header">
+      <h1>Welcome back</h1>
+      <p class="card-desc">Log in to run screenings and view your private assessment history.</p>
+    </div>
+
+    {% if errors.general %}
+      <div class="alert alert-error" style="margin-bottom:1.1rem;" role="alert">
+        <span>{{ errors.general }}</span>
+      </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('login') }}" novalidate id="loginForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+
+      <div class="form-group">
+        <label class="form-label" for="loginEmail">Email address</label>
+        <input
+          type="email"
+          id="loginEmail"
+          name="email"
+          class="form-control {% if errors.email %}is-invalid{% endif %}"
+          value="{{ form_data.email }}"
+          placeholder="you@example.com"
+          autocomplete="email"
+          required
+        >
+        {% if errors.email %}
+          <span class="field-error">{{ errors.email }}</span>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="loginPassword">Password</label>
+        <div class="password-wrap">
+          <input
+            type="password"
+            id="loginPassword"
+            name="password"
+            class="form-control {% if errors.password %}is-invalid{% endif %}"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          >
+          <button type="button" class="password-toggle" data-toggle-password="loginPassword" aria-label="Show password">Show</button>
+        </div>
+        {% if errors.password %}
+          <span class="field-error">{{ errors.password }}</span>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg" id="loginSubmitBtn" style="margin-top:0.5rem;">
+        Log In
+      </button>
+    </form>
+
+    <p class="auth-footer">
+      Don't have an account yet? <a href="{{ url_for('register') }}">Create one here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

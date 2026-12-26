@@ -1,0 +1,11 @@
+age,sleep_duration,screen_time,stress_level,social_interaction,parental_support,hungry_sleep,orphan_status,physical_activity,eating_habits,sleep_quality
+14,8.5,2.5,Low,High,High,No,No,Yes,Healthy,Good
+16,6.2,6.0,Medium,Medium,Medium,No,No,Yes,Healthy,Average
+17,4.5,9.5,High,Low,Low,Yes,No,No,Unhealthy,Poor
+15,7.8,3.2,Low,High,High,No,No,Yes,Healthy,Good
+18,5.0,8.8,High,Low,Low,Yes,Yes,No,Unhealthy,Poor
+13,8.0,4.0,Medium,High,High,No,No,Yes,Unhealthy,Average
+19,5.8,7.5,High,Medium,Low,No,No,No,Unhealthy,Poor
+16,7.2,4.8,Medium,Medium,High,No,No,Yes,Healthy,Average
+14,4.8,10.2,High,Low,Medium,Yes,No,No,Unhealthy,Poor
+15,8.8,2.0,Low,High,High,No,No,Yes,Healthy,Good

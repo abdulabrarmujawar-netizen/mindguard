@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}CSV Batch Results #{{ batch.id }} — MindGuard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">CSV Batch Screening Results</h1>
+    <p class="page-subtitle">
+      File: <strong>{{ batch.filename }}</strong> · {{ batch.valid_rows }} row(s) processed · {{ batch.created_at }}
+    </p>
+  </div>
+  <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+    <a href="{{ url_for('export_batch_csv', batch_id=batch.id) }}" class="btn btn-primary" id="exportBatchCsvBtn">
+      Export Results CSV
+    </a>
+    <a href="{{ url_for('assess', tab='csv') }}" class="btn btn-secondary">Upload Another CSV</a>
+  </div>
+</div>
+
+<section class="card" style="margin-bottom:1.35rem;">
+  <h2 class="card-title">Per-Model Risk Counts (Not Combined)</h2>
+  <p class="card-desc" style="margin-bottom:1rem;">
+    Each row below summarizes how a single model classified the {{ batch.valid_rows }} uploaded records on its own.
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Low Risk</th>
+          <th>Medium Risk</th>
+          <th>High Risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for dist in model_distributions %}
+          <tr>
+            <td><strong>{{ dist.model_name }}</strong></td>
+            <td class="num-cell"><span class="badge badge-low">{{ dist.Low }}</span></td>
+            <td class="num-cell"><span class="badge badge-medium">{{ dist.Medium }}</span></td>
+            <td class="num-cell"><span class="badge badge-high">{{ dist.High }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" style="margin-bottom:1.35rem;">
+  <h2 class="card-title">Row-by-Row Breakdown</h2>
+  <p class="card-desc" style="margin-bottom:1rem;">
+    Click "View 6 models" on any row to inspect each model's individual prediction and confidence score.
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Row</th>
+          <th>Age</th>
+          <th>Sleep</th>
+          <th>Screen</th>
+          <th>Stress</th>
+          <th>Support</th>
+          <th>Sleep Quality</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in batch.assessments %}
+          <tr>
+            <td class="num-cell">#{{ item.row_number }}</td>
+            <td class="num-cell">{{ item.age }}</td>
+            <td class="num-cell">{{ item.sleep_duration }}h</td>
+            <td class="num-cell">{{ item.screen_time }}h</td>
+            <td>{{ item.stress_level }}</td>
+            <td>{{ item.parental_support }}</td>
+            <td>{{ item.sleep_quality }}</td>
+            <td>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  data-toggle-detail="batch-detail-{{ item.id }}"
+                  aria-expanded="false"
+                >
+                  View 6 models
+                </button>
+                <a href="{{ url_for('view_result', assessment_id=item.id) }}" class="btn btn-ghost btn-sm">Full view</a>
+              </div>
+            </td>
+          </tr>
+          <tr class="batch-detail-row" id="batch-detail-{{ item.id }}">
+            <td colspan="8">
+              <div class="batch-mini-grid">
+                {% for pred in item.predictions %}
+                  <div class="batch-mini-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                      <strong>{{ pred.model_name }}</strong>
+                      <span class="badge badge-{{ pred.predicted_label|lower }}">{{ pred.predicted_label }}</span>
+                    </div>
+                    <div style="margin-top:0.25rem;color:var(--ink-secondary);">
+                      Confidence: <strong>{{ "%.1f"|format(pred.confidence * 100) }}%</strong>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="helpline-box">
+  <div>
+    <strong style="color:var(--primary-hover);">{{ counseling_guide[caution_level].title }} — {{ helpline.name }} ({{ helpline.short_number }})</strong>
+    <div style="font-size:0.88rem;color:var(--ink-secondary);">
+      {{ counseling_guide[caution_level].helpline_cta }}
+    </div>
+  </div>
+  <a href="tel:14416" class="btn btn-primary">Call 14416</a>
+</div>
+{% endblock %}
